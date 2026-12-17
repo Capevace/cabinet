@@ -104,16 +104,18 @@ class SpatieMediaSource implements \Cabinet\Source, AcceptsUploads, CanBeDownloa
             : null;
 
         $mediaModel = $this->getMediaModel();
+
+        // Filter on the morph columns of the media row. A whereHas() on the morph relation
+        // first reads every distinct model_type of the whole media table.
         $query = $mediaModel::query()
-            ->whereHas('model', fn ($query) => $query
-                ->where('model_type', Cabinet::getDirectoryMorphClass())
-                ->where('model_id', $folder->id)
-            );
+            ->where('model_type', Cabinet::getDirectoryMorphClass())
+            ->where('model_id', $folder->id);
 
         if ($options->search !== null) {
-            $query = $query
+            // Grouped, so that the search cannot return files of other folders.
+            $query = $query->where(fn ($query) => $query
                 ->where('name', 'ilike', "%{$options->search}%")
-                ->orWhere('file_name', 'ilike', "%{$options->search}%");
+                ->orWhere('file_name', 'ilike', "%{$options->search}%"));
         }
 
         if ($mimeTypes !== null) {
